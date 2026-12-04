@@ -1,0 +1,6 @@
+{
+  "name": "Chart Correction Gallery",
+  "description": "An interactive visual literacy gallery comparing misleading charts side by side with their honest, corrected versions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

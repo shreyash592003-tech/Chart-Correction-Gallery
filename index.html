@@ -1,0 +1,3403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chart Correction Gallery — Misleading vs. Honest Data Visuals</title>
+    <meta
+      name="description"
+      content="An interactive visual literacy gallery comparing misleading charts side by side with their honest, corrected versions."
+    />
+    <meta property="og:title" content="Chart Correction Gallery" />
+    <meta
+      property="og:description"
+      content="An interactive visual literacy gallery comparing misleading charts side by side with their honest, corrected versions."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ==========================================================================
+         Design System & Semantic Theme Tokens (Light / Dark)
+         ========================================================================== */
+      :root {
+        --bg-canvas: #faf8f4;
+        --bg-surface: #ffffff;
+        --bg-stage: #f4f1ea;
+        --bg-control: #ece8df;
+        --border-subtle: #e5e0d6;
+        --border-strong: #cfc8ba;
+
+        --text-primary: #1c1917;
+        --text-secondary: #57534e;
+        --text-muted: #78716c;
+
+        --accent-bad: #b91c1c;
+        --accent-bad-soft: rgba(185, 28, 28, 0.1);
+        --accent-bad-bar: #c2410c;
+        --accent-good: #0f766e;
+        --accent-good-soft: rgba(15, 118, 110, 0.1);
+
+        --series-1: #1d4ed8;
+        --series-2: #c2410c;
+        --series-3: #0f766e;
+        --series-4: #6d28d9;
+        --series-5: #475569;
+
+        --grid-line: #e2ddd2;
+        --axis-line: #8f877b;
+        --focus-ring: #1d4ed8;
+        --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04);
+
+        --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+        --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --radius-outer: 14px;
+        --radius-inner: 8px;
+        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      [data-theme='dark'] {
+        --bg-canvas: #111317;
+        --bg-surface: #181b21;
+        --bg-stage: #13161b;
+        --bg-control: #232832;
+        --border-subtle: #282e39;
+        --border-strong: #3c4454;
+
+        --text-primary: #f3f1ec;
+        --text-secondary: #c2beb6;
+        --text-muted: #98948c;
+
+        --accent-bad: #f87171;
+        --accent-bad-soft: rgba(248, 113, 113, 0.14);
+        --accent-bad-bar: #fb923c;
+        --accent-good: #2dd4bf;
+        --accent-good-soft: rgba(45, 212, 191, 0.14);
+
+        --series-1: #60a5fa;
+        --series-2: #fb923c;
+        --series-3: #2dd4bf;
+        --series-4: #c084fc;
+        --series-5: #94a3b8;
+
+        --grid-line: #272d38;
+        --axis-line: #7a8394;
+        --focus-ring: #60a5fa;
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      [data-theme='dark'] body {
+        letter-spacing: 0.005em;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        line-height: 1.6;
+        transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 16px;
+        top: -64px;
+        z-index: 100;
+        background: var(--text-primary);
+        color: var(--bg-canvas);
+        padding: 10px 16px;
+        border-radius: var(--radius-inner);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: top 140ms var(--ease-out);
+      }
+
+      .skip-link:focus {
+        top: 14px;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+
+      /* ==========================================================================
+         Top Navigation Bar (Strict 3-Zone Contract)
+         ========================================================================== */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background-color: var(--bg-canvas);
+        border-bottom: 1px solid var(--border-subtle);
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .header-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand-wordmark {
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .primary-nav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .primary-nav a {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 4px 0;
+        border-bottom: 1px solid transparent;
+        transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+      }
+
+      .primary-nav a:hover {
+        color: var(--text-primary);
+        border-bottom-color: var(--text-primary);
+      }
+
+      .theme-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        min-height: 40px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-inner);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+      }
+
+      .theme-btn:hover {
+        background-color: var(--bg-stage);
+      }
+
+      .theme-btn svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      /* ==========================================================================
+         Main Editorial Container & Hero Intro
+         ========================================================================== */
+      .page-main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 44px 24px 80px;
+      }
+
+      .hero {
+        padding-bottom: 32px;
+        border-bottom: 1px solid var(--border-subtle);
+        margin-bottom: 44px;
+      }
+
+      .hero-kicker {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin: 0 0 12px;
+      }
+
+      .hero-title {
+        font-family: var(--font-display);
+        font-size: clamp(2.1rem, 4vw, 3.25rem);
+        font-weight: 600;
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        margin: 0 0 16px;
+        max-width: 22ch;
+        text-wrap: balance;
+      }
+
+      .hero-lead {
+        font-size: 1.0625rem;
+        line-height: 1.65;
+        color: var(--text-secondary);
+        max-width: 66ch;
+        margin: 0 0 28px;
+      }
+
+      .gallery-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .bulk-btn {
+        padding: 9px 16px;
+        min-height: 40px;
+        border-radius: var(--radius-inner);
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out),
+          color 150ms var(--ease-out);
+      }
+
+      .bulk-btn:hover {
+        background-color: var(--bg-stage);
+      }
+
+      .bulk-btn.is-active {
+        background-color: var(--text-primary);
+        color: var(--bg-canvas);
+        border-color: var(--text-primary);
+      }
+
+      .gallery-progress {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+      }
+
+      /* ==========================================================================
+         Chart Exhibition Cards
+         ========================================================================== */
+      .gallery-list {
+        display: flex;
+        flex-direction: column;
+        gap: 44px;
+      }
+
+      .chart-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-outer);
+        padding: 28px;
+        box-shadow: var(--shadow-card);
+        scroll-margin-top: 84px;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+      }
+
+      .card-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border-subtle);
+        margin-bottom: 24px;
+      }
+
+      .card-heading-block {
+        min-width: 0;
+        flex: 1 1 360px;
+      }
+
+      .card-meta {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        margin: 0 0 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .card-meta .sep {
+        margin: 0 6px;
+        opacity: 0.55;
+      }
+
+      .card-title {
+        font-family: var(--font-display);
+        font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+        font-weight: 600;
+        line-height: 1.24;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+        margin: 0 0 6px;
+        text-wrap: balance;
+      }
+
+      .card-caption {
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+        margin: 0;
+        max-width: 64ch;
+      }
+
+      /* Segmented Toggle Control */
+      .mode-toggle {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px;
+        background-color: var(--bg-control);
+        border-radius: 10px;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .mode-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 16px;
+        min-height: 40px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out),
+          box-shadow 150ms var(--ease-out);
+      }
+
+      .mode-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .mode-btn[aria-pressed='true'] {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .mode-btn[data-mode='misleading'][aria-pressed='true'] {
+        color: var(--accent-bad);
+      }
+
+      .mode-btn[data-mode='corrected'][aria-pressed='true'] {
+        color: var(--accent-good);
+      }
+
+      .mode-btn svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      /* Card Body: Chart Stage + Explanation Panel */
+      .card-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+
+      .chart-figure {
+        margin: 0;
+      }
+
+      .state-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+      }
+
+      .state-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .state-indicator.is-misleading {
+        color: var(--accent-bad);
+      }
+
+      .state-indicator.is-corrected {
+        color: var(--accent-good);
+      }
+
+      .state-indicator svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      .same-data-note {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .chart-stage {
+        background-color: var(--bg-stage);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-inner);
+        padding: 14px 12px 10px;
+        overflow: hidden;
+      }
+
+      .chart-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .chart-svg text {
+        font-family: var(--font-sans);
+      }
+
+      .chart-svg .mono-tick {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .figure-footnote {
+        margin-top: 10px;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      /* Interactive Y-Axis Slider for Chart 1 */
+      .slider-panel {
+        margin-top: 14px;
+        padding: 14px 16px;
+        background-color: var(--bg-stage);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-inner);
+      }
+
+      .slider-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px 16px;
+        margin-bottom: 10px;
+      }
+
+      .slider-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .slider-readout {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-secondary);
+      }
+
+      .baseline-slider {
+        width: 100%;
+        height: 28px;
+        accent-color: var(--series-1);
+        cursor: pointer;
+        margin: 0;
+      }
+
+      .slider-scale-row {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      /* Explanation Panel */
+      .explanation-panel {
+        padding-top: 4px;
+      }
+
+      .explanation-heading {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .explanation-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .explanation-list li {
+        font-size: 0.9375rem;
+        line-height: 1.58;
+        color: var(--text-secondary);
+      }
+
+      .explanation-list strong {
+        display: block;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 3px;
+      }
+
+      .takeaway-strip {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 0.8125rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+      }
+
+      .takeaway-strip strong {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+
+      /* ==========================================================================
+         Sources & Data Assumptions Section
+         ========================================================================== */
+      .sources-section {
+        margin-top: 64px;
+        padding-top: 36px;
+        border-top: 1px solid var(--border-subtle);
+        scroll-margin-top: 84px;
+      }
+
+      .sources-title {
+        font-family: var(--font-display);
+        font-size: 1.55rem;
+        font-weight: 600;
+        margin: 0 0 10px;
+        color: var(--text-primary);
+      }
+
+      .sources-intro {
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+        max-width: 72ch;
+        margin: 0 0 24px;
+      }
+
+      .sources-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 32px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .source-item {
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--text-secondary);
+      }
+
+      .source-item strong {
+        display: block;
+        color: var(--text-primary);
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .site-footer {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 24px 44px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      /* ==========================================================================
+         Responsive Breakpoints & Motion Preferences
+         ========================================================================== */
+      @media (max-width: 960px) {
+        .card-body {
+          grid-template-columns: 1fr;
+          gap: 22px;
+        }
+
+        .primary-nav {
+          display: none;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .header-inner {
+          padding: 12px 16px;
+        }
+
+        .page-main {
+          padding: 28px 16px 56px;
+        }
+
+        .chart-card {
+          padding: 18px 16px;
+        }
+
+        .mode-toggle {
+          width: 100%;
+        }
+
+        .mode-btn {
+          flex: 1;
+          justify-content: center;
+          min-height: 44px;
+          padding: 10px 12px;
+        }
+
+        .sources-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .same-data-note {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to charts</a>
+
+    <!-- Polite screen-reader announcements on chart toggles & theme changes -->
+    <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Top Navigation Bar (1 row, 3 zones) -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#top" class="brand-wordmark">Chart Correction Gallery</a>
+
+        <nav class="primary-nav" aria-label="Gallery sections">
+          <a href="#chart-1">Truncated Axis</a>
+          <a href="#chart-2">Time Range</a>
+          <a href="#chart-3">Dual Axis</a>
+          <a href="#chart-4">3D Pie</a>
+          <a href="#chart-5">Bubble Area</a>
+          <a href="#sources">Sources</a>
+        </nav>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-btn"
+          aria-pressed="false"
+          aria-label="Switch color theme"
+        >
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+          </svg>
+          <span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-main">
+      <section id="top" class="hero" aria-labelledby="page-title">
+        <p class="hero-kicker">Visual Literacy Guide · Six Common Chart Distortions</p>
+        <h1 id="page-title" class="hero-title">Same data, completely different story.</h1>
+        <p class="hero-lead">
+          Small design choices — where an axis begins, how wide a timeline stretches, or how a
+          circle is scaled — can make modest numbers look alarming or hide real trends. Switch any
+          chart below between <strong>Misleading</strong> and <strong>Corrected</strong> to see the
+          exact same dataset plotted honestly.
+        </p>
+
+        <div class="gallery-toolbar" role="region" aria-label="Global gallery controls">
+          <div class="toolbar-actions">
+            <button type="button" id="all-misleading-btn" class="bulk-btn is-active">
+              Show all misleading
+            </button>
+            <button type="button" id="all-corrected-btn" class="bulk-btn">
+              Show all corrected
+            </button>
+          </div>
+          <p id="gallery-counter" class="gallery-progress" aria-live="polite">
+            0 of 6 charts in Corrected view
+          </p>
+        </div>
+      </section>
+
+      <div class="gallery-list">
+        <!-- ================================================================
+             CHART 1: TRUNCATED Y-AXIS (WITH INTERACTIVE BASELINE SLIDER)
+             ================================================================ -->
+        <article id="chart-1" class="chart-card" aria-labelledby="title-1">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 01<span class="sep" aria-hidden="true">·</span>Truncated Y-Axis<span class="sep" aria-hidden="true">·</span>Inspired by a common style in news media
+              </p>
+              <h2 id="title-1" class="card-title">Cutting off the bottom of a bar chart</h2>
+              <p class="card-caption">
+                Four-year regional high school graduation rates from 2021 to 2024.
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 1">
+              <button type="button" class="mode-btn" data-chart="1" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="1" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-1" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Identical data: 95.2%, 95.8%, 96.4%, 97.1%</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-1"
+                  class="chart-svg"
+                  viewBox="0 0 640 370"
+                  role="img"
+                  aria-label="Bar chart of regional graduation rates from 2021 to 2024"
+                ></svg>
+              </div>
+              <div class="slider-panel">
+                <div class="slider-header">
+                  <label for="baseline-slider" class="slider-label">
+                    Adjust vertical axis baseline
+                  </label>
+                  <span id="slider-readout" class="slider-readout">
+                    Baseline: 94% · Visual bar ratio: 2.58× (True: 1.02×)
+                  </span>
+                </div>
+                <input
+                  id="baseline-slider"
+                  class="baseline-slider"
+                  type="range"
+                  min="0"
+                  max="94"
+                  step="1"
+                  value="94"
+                  aria-describedby="slider-readout"
+                />
+                <div class="slider-scale-row" aria-hidden="true">
+                  <span>0% (Honest zero baseline)</span>
+                  <span>50%</span>
+                  <span>94% (Truncated)</span>
+                </div>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Simplified illustrative dataset modeled on typical U.S. district cohort
+                graduation rates (2021–2024). Drag the slider to watch how moving the baseline
+                changes the visual story.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 1">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  The vertical axis starts at 94% instead of 0%, cutting off the bottom 94% of every
+                  bar.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  People judge bar charts by bar height. Starting at 94% makes 2024 look more than
+                  two-and-a-half times taller than 2021, even though the real gain is only 1.9
+                  percentage points.
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Resetting the axis to zero restores true proportions and adds clear axis labels,
+                  percentage units, and a dated source.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> Always look at the bottom-left number on a bar chart.
+                Bars encode value by length, so they must start at zero.
+              </p>
+            </aside>
+          </div>
+        </article>
+
+        <!-- ================================================================
+             CHART 2: CHERRY-PICKED TIME RANGE
+             ================================================================ -->
+        <article id="chart-2" class="chart-card" aria-labelledby="title-2">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 02<span class="sep" aria-hidden="true">·</span>Cherry-Picked Time Range<span class="sep" aria-hidden="true">·</span>Inspired by a common style in news media
+              </p>
+              <h2 id="title-2" class="card-title">Zooming into a short slice to hide the cycle</h2>
+              <p class="card-caption">
+                Average monthly retail regular gasoline price in U.S. dollars per gallon.
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 2">
+              <button type="button" class="mode-btn" data-chart="2" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="2" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-2" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Same 24-month series (Jan 2024 – Dec 2025)</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-2"
+                  class="chart-svg"
+                  viewBox="0 0 640 370"
+                  role="img"
+                  aria-label="Line chart of monthly retail gasoline prices"
+                ></svg>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Approximate monthly figures modeled on typical seasonal U.S. regular retail
+                gasoline price swings (2024–2025). The highlighted band in the corrected view marks
+                the 5-month slice shown in the misleading version.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 2">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  Only five months (May to September 2025) are plotted, hiding the rest of the two
+                  years on both sides.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  Cutting out surrounding months turns a routine summer-to-autumn seasonal dip into
+                  what looks like a sudden, dramatic price collapse.
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Zooming out to the full 24-month record on a zero-based scale reveals the
+                  repeating yearly cycle and marks where the cropped window came from.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> When a line starts right at a peak or ends right at a
+                valley, ask what happened six months earlier and six months later.
+              </p>
+            </aside>
+          </div>
+        </article>
+
+        <!-- ================================================================
+             CHART 3: DUAL AXIS WITH MISMATCHED SCALES
+             ================================================================ -->
+        <article id="chart-3" class="chart-card" aria-labelledby="title-3">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 03<span class="sep" aria-hidden="true">·</span>Dual Axis with Mismatched Scales<span class="sep" aria-hidden="true">·</span>Inspired by a common style on social media
+              </p>
+              <h2 id="title-3" class="card-title">Forcing two unrelated trends to overlap</h2>
+              <p class="card-caption">
+                Annual organic food sales ($ billions) plotted alongside regional honeybee colony
+                loss rates (%), 2018–2023.
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 3">
+              <button type="button" class="mode-btn" data-chart="3" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="3" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-3" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Same 6 annual points for both series</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-3"
+                  class="chart-svg"
+                  viewBox="0 0 640 420"
+                  role="img"
+                  aria-label="Chart comparing organic food sales and honeybee colony loss rates from 2018 to 2023"
+                ></svg>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Simplified illustrative annual dataset (2018–2023) created to demonstrate how
+                hand-picked left and right axis limits can make independent trends visually lock
+                together. Solid lines use circles; dashed lines use diamonds.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 3">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  Two separate measurements with different units share one box using two custom
+                  vertical axes that neither match nor start at zero.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  Stretching the right axis (37%–45.5%) onto the left axis ($50B–$72B) makes the
+                  lines trace each other almost perfectly, implying a false cause-and-effect link.
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Separating the series into two stacked charts with honest zero baselines lets each
+                  trend show its actual pace without visual overlap.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> Whenever you see numbers on both the left and right
+                sides of a chart, check whether the author stretched one scale to create an overlap.
+              </p>
+            </aside>
+          </div>
+        </article>
+
+        <!-- ================================================================
+             CHART 4: 3D DISTORTED PIE CHART (>100% MULTI-SELECT)
+             ================================================================ -->
+        <article id="chart-4" class="chart-card" aria-labelledby="title-4">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 04<span class="sep" aria-hidden="true">·</span>3D Distorted Pie Chart<span class="sep" aria-hidden="true">·</span>Inspired by a common style in news media
+              </p>
+              <h2 id="title-4" class="card-title">Tilting slices in 3D when answers exceed 100%</h2>
+              <p class="card-caption">
+                Commuter survey: "Which ways did you travel to work this month?" (Multiple answers
+                allowed.)
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 4">
+              <button type="button" class="mode-btn" data-chart="4" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="4" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-4" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Same values: 64%, 34%, 24%, 13%, 7% (sum 142%)</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-4"
+                  class="chart-svg"
+                  viewBox="0 0 640 370"
+                  role="img"
+                  aria-label="Commuter travel mode survey chart"
+                ></svg>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Illustrative city commuter survey (n = 1,200 adults, 2025). Because commuters
+                often combine modes during a month, respondents could pick more than one option.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 4">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  Survey results that add up to 142% are forced into a tilted 3D pie chart, even
+                  though a pie should only represent parts of one 100% whole.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  The 3D tilt squashes slices in the back and adds thick front edges to slices in
+                  the front, making Walking (24%) and Transit (34%) look far bigger relative to
+                  Personal car (64%).
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Switching to a flat, sorted horizontal bar chart starting at 0% lets every
+                  category be compared accurately and clearly explains that multiple choices were
+                  allowed.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> Add up the slices on any pie chart. If they do not sum
+                to 100%, or if the pie is tilted in 3D, the shapes cannot be trusted.
+              </p>
+            </aside>
+          </div>
+        </article>
+
+        <!-- ================================================================
+             CHART 5: BUBBLE SIZING BY HEIGHT / DIAMETER INSTEAD OF AREA
+             ================================================================ -->
+        <article id="chart-5" class="chart-card" aria-labelledby="title-5">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 05<span class="sep" aria-hidden="true">·</span>Bubble Sizing by Height Instead of Area<span class="sep" aria-hidden="true">·</span>Inspired by a common style in corporate reports
+              </p>
+              <h2 id="title-5" class="card-title">Scaling circles by width instead of area</h2>
+              <p class="card-caption">
+                Annual municipal recycling collected by three city districts in metric tons (2024).
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 5">
+              <button type="button" class="mode-btn" data-chart="5" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="5" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-5" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Same values: 1,200 t · 2,400 t · 3,600 t</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-5"
+                  class="chart-svg"
+                  viewBox="0 0 640 370"
+                  role="img"
+                  aria-label="Bubble comparison of annual recycling output across three districts"
+                ></svg>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Simplified illustrative district figures (2024) set to exact 1×, 2×, and 3×
+                multiples so the difference between diameter scaling and area scaling is immediately
+                visible.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 5">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  The bubbles were made 2× and 3× taller to match 2× and 3× higher tonnage instead
+                  of scaling their surface area.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  When a circle becomes 3× wider, it also becomes 3× taller, making its total area
+                  9× larger — exaggerating Northside's lead by threefold.
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Sizing each circle by its area (scaling the radius by the square root of the
+                  value) ensures a 3× larger number covers exactly 3× the visual space.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> On bubble charts and scaled icons, compare how many
+                small shapes could fit inside the big one — not just how tall each shape stands.
+              </p>
+            </aside>
+          </div>
+        </article>
+
+        <!-- ================================================================
+             CHART 6 (BONUS): MISSING LABELS, UNITS & SOURCE
+             ================================================================ -->
+        <article id="chart-6" class="chart-card" aria-labelledby="title-6">
+          <div class="card-top">
+            <div class="card-heading-block">
+              <p class="card-meta">
+                Chart 06<span class="sep" aria-hidden="true">·</span>Missing Labels, Units &amp; Source<span class="sep" aria-hidden="true">·</span>Inspired by a common style on social media
+              </p>
+              <h2 id="title-6" class="card-title">Stripping away context, units, and provenance</h2>
+              <p class="card-caption">
+                Plug-in electric share of new passenger car sales across four calendar years.
+              </p>
+            </div>
+            <div class="mode-toggle" role="group" aria-label="View mode for Chart 6">
+              <button type="button" class="mode-btn" data-chart="6" data-mode="misleading" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Misleading
+              </button>
+              <button type="button" class="mode-btn" data-chart="6" data-mode="corrected" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Corrected
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <figure class="chart-figure">
+              <div class="state-bar">
+                <span id="state-6" class="state-indicator is-misleading"></span>
+                <span class="same-data-note">Identical bars: 8.6%, 13.2%, 17.8%, 21.5%</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="svg-6"
+                  class="chart-svg"
+                  viewBox="0 0 640 370"
+                  role="img"
+                  aria-label="Bar chart of plug-in electric share of new passenger car sales"
+                ></svg>
+              </div>
+              <figcaption class="figure-footnote">
+                Note: Approximate illustrative figures modeled on recent global plug-in electric
+                passenger car sales shares (2021–2024) to show how missing metadata weakens a chart.
+              </figcaption>
+            </figure>
+
+            <aside class="explanation-panel" aria-label="Explanation for Chart 6">
+              <h3 class="explanation-heading">What to look for</h3>
+              <ul class="explanation-list">
+                <li>
+                  <strong>The problem</strong>
+                  The bars appear with bare numbers, a vague headline, no units, no time labels, and
+                  no data source or date.
+                </li>
+                <li>
+                  <strong>Why it misleads</strong>
+                  Without units or dates, readers cannot tell whether "21.5" means percent, millions
+                  of cars, or quarterly growth — and cannot verify where the numbers came from.
+                </li>
+                <li>
+                  <strong>How it was fixed</strong>
+                  Keeping the exact same bars while adding a clear title, labeled axes with
+                  percentage units, calendar years, and a dated source makes the chart transparent.
+                </li>
+              </ul>
+              <p class="takeaway-strip">
+                <strong>Quick check:</strong> Every trustworthy chart answers four basics at a
+                glance: what is measured, in what units, over what period, and from which source.
+              </p>
+            </aside>
+          </div>
+        </article>
+      </div>
+
+      <!-- ================================================================
+           SOURCES, INSPIRATIONS & DATA ASSUMPTIONS
+           ================================================================ -->
+      <section id="sources" class="sources-section" aria-labelledby="sources-heading">
+        <h2 id="sources-heading" class="sources-title">Sources, inspirations &amp; data notes</h2>
+        <p class="sources-intro">
+          Every pair above uses the exact same underlying numbers in both views so the only change
+          is visual framing. Rather than attributing distortions to specific publishers, each chart
+          is modeled on recurring patterns seen across news broadcasts, social media graphics, and
+          corporate reports.
+        </p>
+        <ul class="sources-grid">
+          <li class="source-item">
+            <strong>01. Truncated Y-Axis (Graduation Rates)</strong>
+            Inspired by common news graphics and campaign mailers. Illustrative 4-year cohort rates
+            (95.2%, 95.8%, 96.4%, 97.1% across 2021–2024) modeled on typical high-performing U.S.
+            school district ranges.
+          </li>
+          <li class="source-item">
+            <strong>02. Cherry-Picked Time Range (Gasoline Prices)</strong>
+            Inspired by recurring social media commentary clips. Approximate 24-month regular retail
+            gasoline series ($3.08–$3.71/gal, Jan 2024–Dec 2025) reflecting typical North American
+            spring-peak / autumn-dip seasonality.
+          </li>
+          <li class="source-item">
+            <strong>03. Dual Axis with Mismatched Scales (Organic Sales vs. Bee Loss)</strong>
+            Inspired by viral correlation graphics. Simplified annual series (2018–2023) combining
+            approximate U.S. organic food sales ($52.5B–$69.7B) with illustrative regional colony
+            loss rates (38.1%–44.5%) to show scale-induced overlap.
+          </li>
+          <li class="source-item">
+            <strong>04. 3D Distorted Pie Chart (Commuter Survey)</strong>
+            Inspired by TV news lower-thirds and presentation slides. Illustrative multi-select
+            survey (n = 1,200, 2025) where responses sum to 142% because commuters use multiple
+            modes each month.
+          </li>
+          <li class="source-item">
+            <strong>05. Bubble Sizing by Height (Municipal Recycling)</strong>
+            Inspired by annual report infographics. Simplified illustrative district totals (1,200,
+            2,400, and 3,600 metric tons, 2024) chosen in clean 1×/2×/3× steps so diameter vs. area
+            ratios are transparent.
+          </li>
+          <li class="source-item">
+            <strong>06. Missing Labels, Units &amp; Source (EV Car Share)</strong>
+            Inspired by uncredited viral social media charts. Approximate global-style plug-in
+            electric passenger car sales shares (8.6%, 13.2%, 17.8%, 21.5% across 2021–2024).
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Chart Correction Gallery · Single-file interactive visual literacy reference</span>
+      <span>Built with accessible semantic HTML, CSS custom properties, and animated SVG</span>
+    </footer>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ========================================================================
+           Utilities & Reduced Motion Detection
+           ======================================================================== */
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
+
+        function svgEl(tag, attrs, text) {
+          const el = document.createElementNS(SVG_NS, tag);
+          if (attrs) {
+            for (const key of Object.keys(attrs)) {
+              el.setAttribute(key, String(attrs[key]));
+            }
+          }
+          if (text !== undefined) {
+            el.textContent = String(text);
+          }
+          return el;
+        }
+
+        function clearSvg(svg) {
+          while (svg.firstChild) {
+            svg.removeChild(svg.firstChild);
+          }
+        }
+
+        function announce(message) {
+          const region = document.getElementById('live-announcer');
+          if (!region) return;
+          region.textContent = '';
+          window.requestAnimationFrame(function () {
+            region.textContent = message;
+          });
+        }
+
+        /* ========================================================================
+           Shared State & Status Indicator Helpers
+           ======================================================================== */
+        const chartState = {
+          1: { mode: 'misleading', progress: 0, baseline: 94, raf: null },
+          2: { mode: 'misleading', progress: 0, raf: null },
+          3: { mode: 'misleading', progress: 0, raf: null },
+          4: { mode: 'misleading', progress: 0, raf: null },
+          5: { mode: 'misleading', progress: 0, raf: null },
+          6: { mode: 'misleading', progress: 0, raf: null }
+        };
+
+        const STATE_ICONS = {
+          misleading:
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+          corrected:
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
+        };
+
+        function updateStateBadge(id, isCorrected, customLabel) {
+          const el = document.getElementById('state-' + id);
+          if (!el) return;
+          el.className = 'state-indicator ' + (isCorrected ? 'is-corrected' : 'is-misleading');
+          const label =
+            customLabel || (isCorrected ? 'After · Corrected view' : 'Before · Misleading view');
+          el.innerHTML = (isCorrected ? STATE_ICONS.corrected : STATE_ICONS.misleading) + label;
+        }
+
+        function updateToggleButtons(id, mode) {
+          const buttons = document.querySelectorAll('.mode-btn[data-chart="' + id + '"]');
+          buttons.forEach(function (btn) {
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-mode') === mode ? 'true' : 'false');
+          });
+        }
+
+        function updateGallerySummary() {
+          let correctedCount = 0;
+          for (let i = 1; i <= 6; i++) {
+            if (chartState[i].mode === 'corrected') correctedCount++;
+          }
+          const counter = document.getElementById('gallery-counter');
+          if (counter) {
+            counter.textContent = correctedCount + ' of 6 charts in Corrected view';
+          }
+          const btnMis = document.getElementById('all-misleading-btn');
+          const btnCor = document.getElementById('all-corrected-btn');
+          if (btnMis && btnCor) {
+            btnMis.classList.toggle('is-active', correctedCount === 0);
+            btnCor.classList.toggle('is-active', correctedCount === 6);
+          }
+        }
+
+        /* ========================================================================
+           CHART 1: TRUNCATED Y-AXIS (WITH CONTINUOUS BASELINE RENDERER)
+           ======================================================================== */
+        const DATA_1 = [
+          { year: '2021', value: 95.2 },
+          { year: '2022', value: 95.8 },
+          { year: '2023', value: 96.4 },
+          { year: '2024', value: 97.1 }
+        ];
+
+        function renderChart1(baseline) {
+          const svg = document.getElementById('svg-1');
+          clearSvg(svg);
+
+          const isHonest = baseline <= 0.1;
+          const tCorrected = 1 - baseline / 94; // 0 at 94%, 1 at 0%
+          const yMin = baseline;
+          const yMax = lerp(98, 100, tCorrected);
+
+          const padL = 72;
+          const padR = 32;
+          const padT = 64;
+          const padB = 64;
+          const plotW = 640 - padL - padR;
+          const plotH = 370 - padT - padB;
+
+          const ariaText = isHonest
+            ? 'Corrected bar chart of regional graduation rates from 2021 to 2024 with a zero baseline from 0% to 100%. Values are 95.2%, 95.8%, 96.4%, and 97.1%, showing a steady 1.9 percentage-point gain.'
+            : 'Misleading bar chart of regional graduation rates from 2021 to 2024 with a truncated vertical axis starting at ' +
+              Math.round(baseline) +
+              '%. Values are 95.2%, 95.8%, 96.4%, and 97.1%, visually exaggerating the difference.';
+          svg.setAttribute('aria-label', ariaText);
+          svg.appendChild(svgEl('title', null, isHonest ? 'Corrected graduation rate bar chart' : 'Misleading truncated-axis graduation rate bar chart'));
+
+          // Chart Title & Subtitle
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 26,
+                fill: 'var(--text-primary)',
+                'font-size': 15,
+                'font-weight': 700
+              },
+              isHonest
+                ? 'Regional High School Graduation Rate (4-Year Cohort, 2021–2024)'
+                : 'Graduation Rates Skyrocket Across Region!'
+            )
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 44,
+                fill: isHonest ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 12,
+                'font-weight': isHonest ? 400 : 600
+              },
+              isHonest
+                ? 'Vertical axis starts at 0% · Modest +1.9 percentage-point gain over three years'
+                : 'Vertical axis starts at ' + Math.round(baseline) + '% · Bottom ' + Math.round(baseline) + '% of every bar is cut off'
+            )
+          );
+
+          function yPos(val) {
+            return padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+          }
+
+          // Horizontal gridlines & ticks (5 evenly spaced steps)
+          const steps = 4;
+          for (let i = 0; i <= steps; i++) {
+            const val = yMin + ((yMax - yMin) * i) / steps;
+            const y = yPos(val);
+            const isZeroLine = i === 0;
+            svg.appendChild(
+              svgEl('line', {
+                x1: padL,
+                x2: padL + plotW,
+                y1: y,
+                y2: y,
+                stroke: isZeroLine ? 'var(--axis-line)' : 'var(--grid-line)',
+                'stroke-width': isZeroLine ? 1.5 : 1,
+                'stroke-dasharray': isZeroLine && !isHonest ? '5 4' : 'none'
+              })
+            );
+            const tickLabel = Math.abs(val - Math.round(val)) < 0.05 ? Math.round(val) + '%' : val.toFixed(1) + '%';
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL - 10,
+                  y: y + 4,
+                  'text-anchor': 'end',
+                  fill: isZeroLine && !isHonest ? 'var(--accent-bad)' : 'var(--text-muted)',
+                  'font-size': 11.5,
+                  'font-weight': isZeroLine ? 600 : 400,
+                  class: 'mono-tick'
+                },
+                tickLabel
+              )
+            );
+          }
+
+          // Y-axis line + broken-axis zigzag indicator when truncated
+          svg.appendChild(
+            svgEl('line', {
+              x1: padL,
+              x2: padL,
+              y1: padT,
+              y2: padT + plotH,
+              stroke: 'var(--axis-line)',
+              'stroke-width': 1.2
+            })
+          );
+
+          if (!isHonest) {
+            const zy = padT + plotH - 12;
+            svg.appendChild(
+              svgEl('path', {
+                d:
+                  'M ' +
+                  (padL - 5) +
+                  ' ' +
+                  (zy - 6) +
+                  ' L ' +
+                  (padL + 5) +
+                  ' ' +
+                  (zy - 2) +
+                  ' L ' +
+                  (padL - 5) +
+                  ' ' +
+                  (zy + 2) +
+                  ' L ' +
+                  (padL + 5) +
+                  ' ' +
+                  (zy + 6),
+                fill: 'none',
+                stroke: 'var(--accent-bad)',
+                'stroke-width': 1.8
+              })
+            );
+          }
+
+          // Y-axis label
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: 20,
+                y: padT + plotH / 2,
+                transform: 'rotate(-90 20 ' + (padT + plotH / 2) + ')',
+                'text-anchor': 'middle',
+                fill: 'var(--text-secondary)',
+                'font-size': 11.5,
+                'font-weight': 600
+              },
+              'Graduation rate (%)'
+            )
+          );
+
+          // Bars
+          const slotW = plotW / DATA_1.length;
+          const barW = Math.min(72, slotW * 0.54);
+          const barFill = isHonest ? 'var(--accent-good)' : 'var(--accent-bad-bar)';
+
+          DATA_1.forEach(function (d, idx) {
+            const cx = padL + slotW * idx + slotW / 2;
+            const topY = yPos(d.value);
+            const h = Math.max(2, padT + plotH - topY);
+
+            svg.appendChild(
+              svgEl('rect', {
+                x: cx - barW / 2,
+                y: topY,
+                width: barW,
+                height: h,
+                rx: 3,
+                fill: barFill,
+                opacity: 0.92
+              })
+            );
+
+            // Value label above bar
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: cx,
+                  y: topY - 8,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-primary)',
+                  'font-size': 12.5,
+                  'font-weight': 600,
+                  class: 'mono-tick'
+                },
+                d.value.toFixed(1) + '%'
+              )
+            );
+
+            // X-axis year tick
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: cx,
+                  y: padT + plotH + 22,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-secondary)',
+                  'font-size': 12,
+                  'font-weight': 500,
+                  class: 'mono-tick'
+                },
+                d.year
+              )
+            );
+          });
+
+          // X-axis caption / source
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 356,
+                fill: 'var(--text-muted)',
+                'font-size': 10.5
+              },
+              isHonest
+                ? 'Source: Illustrative regional education cohort data (2021–2024) · Updated 2025'
+                : 'Academic year (axis baseline truncated at ' + Math.round(baseline) + '%)'
+            )
+          );
+
+          // Update live slider ratio readout
+          const readout = document.getElementById('slider-readout');
+          if (readout) {
+            const h2021 = Math.max(0.1, 95.2 - baseline);
+            const h2024 = Math.max(0.1, 97.1 - baseline);
+            const visualRatio = (h2024 / h2021).toFixed(2);
+            const trueRatio = (97.1 / 95.2).toFixed(2);
+            readout.textContent =
+              'Baseline: ' +
+              Math.round(baseline) +
+              '% · Visual height ratio: ' +
+              visualRatio +
+              '× (True: ' +
+              trueRatio +
+              '×)';
+          }
+        }
+
+        /* ========================================================================
+           CHART 2: CHERRY-PICKED TIME RANGE (24 MONTHS GASOLINE PRICE)
+           ======================================================================== */
+        const DATA_2 = [
+          { m: 'Jan 24', v: 3.18 }, { m: 'Feb 24', v: 3.31 }, { m: 'Mar 24', v: 3.52 },
+          { m: 'Apr 24', v: 3.71 }, { m: 'May 24', v: 3.69 }, { m: 'Jun 24', v: 3.55 },
+          { m: 'Jul 24', v: 3.58 }, { m: 'Aug 24', v: 3.46 }, { m: 'Sep 24', v: 3.32 },
+          { m: 'Oct 24', v: 3.21 }, { m: 'Nov 24', v: 3.12 }, { m: 'Dec 24', v: 3.09 },
+          { m: 'Jan 25', v: 3.15 }, { m: 'Feb 25', v: 3.26 }, { m: 'Mar 25', v: 3.48 },
+          { m: 'Apr 25', v: 3.66 }, { m: 'May 25', v: 3.68 }, { m: 'Jun 25', v: 3.59 },
+          { m: 'Jul 25', v: 3.54 }, { m: 'Aug 25', v: 3.41 }, { m: 'Sep 25', v: 3.28 },
+          { m: 'Oct 25', v: 3.19 }, { m: 'Nov 25', v: 3.11 }, { m: 'Dec 25', v: 3.08 }
+        ];
+
+        function renderChart2(p) {
+          const svg = document.getElementById('svg-2');
+          clearSvg(svg);
+
+          const isCorrected = p >= 0.5;
+          const padL = 70;
+          const padR = 28;
+          const padT = 64;
+          const padB = 64;
+          const plotW = 640 - padL - padR;
+          const plotH = 370 - padT - padB;
+
+          const xMin = lerp(16, 0, p);
+          const xMax = lerp(20, 23, p);
+          const yMin = lerp(3.2, 0, p);
+          const yMax = lerp(3.76, 4.2, p);
+
+          function xPos(idx) {
+            return padL + ((idx - xMin) / (xMax - xMin)) * plotW;
+          }
+          function yPos(val) {
+            return padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+          }
+
+          svg.setAttribute(
+            'aria-label',
+            isCorrected
+              ? 'Corrected line chart showing 24 months of average retail gasoline prices from January 2024 to December 2025 on a $0 to $4.20 scale, revealing a repeating yearly seasonal cycle between $3.08 and $3.71 per gallon.'
+              : 'Misleading line chart cropping monthly gasoline prices strictly to May through September 2025 on a zoomed $3.20 to $3.76 scale, making a seasonal drop from $3.68 to $3.28 look like a steep collapse.'
+          );
+          svg.appendChild(svgEl('title', null, isCorrected ? 'Corrected 2-year gasoline price line chart' : 'Misleading 5-month cropped gasoline price chart'));
+
+          // ClipPath for smooth zooming
+          const defs = svgEl('defs');
+          const clip = svgEl('clipPath', { id: 'clip-chart-2' });
+          clip.appendChild(svgEl('rect', { x: padL - 2, y: padT - 4, width: plotW + 4, height: plotH + 8 }));
+          defs.appendChild(clip);
+          svg.appendChild(defs);
+
+          // Title & Subtitle
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: padL, y: 26, fill: 'var(--text-primary)', 'font-size': 15, 'font-weight': 700 },
+              isCorrected
+                ? 'Monthly Retail Regular Gasoline Price (Jan 2024 – Dec 2025)'
+                : 'Gas Prices Plunge in Steep Freefall!'
+            )
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 44,
+                fill: isCorrected ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 12,
+                'font-weight': isCorrected ? 400 : 600
+              },
+              isCorrected
+                ? 'Full 24-month range on a $0 baseline · Repeating spring peak and autumn dip'
+                : 'Cropped to May – Sep 2025 only · Hides the previous 16 months of seasonal cycles'
+            )
+          );
+
+          // Y gridlines
+          const ySteps = 4;
+          for (let i = 0; i <= ySteps; i++) {
+            const val = yMin + ((yMax - yMin) * i) / ySteps;
+            const y = yPos(val);
+            svg.appendChild(
+              svgEl('line', {
+                x1: padL,
+                x2: padL + plotW,
+                y1: y,
+                y2: y,
+                stroke: i === 0 ? 'var(--axis-line)' : 'var(--grid-line)',
+                'stroke-width': i === 0 ? 1.4 : 1
+              })
+            );
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL - 10,
+                  y: y + 4,
+                  'text-anchor': 'end',
+                  fill: 'var(--text-muted)',
+                  'font-size': 11.5,
+                  class: 'mono-tick'
+                },
+                '$' + val.toFixed(2)
+              )
+            );
+          }
+
+          // Y-axis label
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: 18,
+                y: padT + plotH / 2,
+                transform: 'rotate(-90 18 ' + (padT + plotH / 2) + ')',
+                'text-anchor': 'middle',
+                fill: 'var(--text-secondary)',
+                'font-size': 11.5,
+                'font-weight': 600
+              },
+              'USD per gallon ($)'
+            )
+          );
+
+          // Clipped plot group
+          const plotGroup = svgEl('g', { 'clip-path': 'url(#clip-chart-2)' });
+
+          // Highlight band for previously cherry-picked window (fades in as p -> 1)
+          if (p > 0.2) {
+            const bandAlpha = Math.min(1, (p - 0.2) / 0.8);
+            const bx1 = xPos(16);
+            const bx2 = xPos(20);
+            plotGroup.appendChild(
+              svgEl('rect', {
+                x: bx1,
+                y: padT,
+                width: Math.max(0, bx2 - bx1),
+                height: plotH,
+                fill: 'var(--accent-bad-soft)',
+                opacity: bandAlpha
+              })
+            );
+            plotGroup.appendChild(
+              svgEl('line', {
+                x1: bx1,
+                x2: bx1,
+                y1: padT,
+                y2: padT + plotH,
+                stroke: 'var(--accent-bad)',
+                'stroke-width': 1,
+                'stroke-dasharray': '4 3',
+                opacity: bandAlpha * 0.7
+              })
+            );
+            plotGroup.appendChild(
+              svgEl('line', {
+                x1: bx2,
+                x2: bx2,
+                y1: padT,
+                y2: padT + plotH,
+                stroke: 'var(--accent-bad)',
+                'stroke-width': 1,
+                'stroke-dasharray': '4 3',
+                opacity: bandAlpha * 0.7
+              })
+            );
+            if (p > 0.65) {
+              plotGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: (bx1 + bx2) / 2,
+                    y: padT + 16,
+                    'text-anchor': 'middle',
+                    fill: 'var(--accent-bad)',
+                    'font-size': 10.5,
+                    'font-weight': 600,
+                    opacity: (p - 0.65) / 0.35
+                  },
+                  'Cropped slice'
+                )
+              );
+            }
+          }
+
+          // Line path across all 24 months
+          let pathD = '';
+          DATA_2.forEach(function (d, idx) {
+            const x = xPos(idx);
+            const y = yPos(d.v);
+            pathD += (idx === 0 ? 'M ' : ' L ') + x.toFixed(2) + ' ' + y.toFixed(2);
+          });
+
+          const lineStroke = isCorrected ? 'var(--series-1)' : 'var(--accent-bad)';
+          plotGroup.appendChild(
+            svgEl('path', {
+              d: pathD,
+              fill: 'none',
+              stroke: lineStroke,
+              'stroke-width': 2.6,
+              'stroke-linejoin': 'round',
+              'stroke-linecap': 'round'
+            })
+          );
+
+          // Data markers
+          DATA_2.forEach(function (d, idx) {
+            const x = xPos(idx);
+            const y = yPos(d.v);
+            const inCropped = idx >= 16 && idx <= 20;
+            const r = isCorrected ? (inCropped ? 3.5 : 2.6) : 4.5;
+            plotGroup.appendChild(
+              svgEl('circle', {
+                cx: x,
+                cy: y,
+                r: r,
+                fill: isCorrected ? (inCropped ? 'var(--accent-bad)' : 'var(--series-1)') : 'var(--accent-bad)',
+                stroke: 'var(--bg-stage)',
+                'stroke-width': 1.2
+              })
+            );
+
+            // Direct price labels in cropped view
+            if (p < 0.25 && inCropped) {
+              plotGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: x,
+                    y: y - 10,
+                    'text-anchor': 'middle',
+                    fill: 'var(--text-primary)',
+                    'font-size': 11,
+                    'font-weight': 600,
+                    class: 'mono-tick',
+                    opacity: 1 - p / 0.25
+                  },
+                  '$' + d.v.toFixed(2)
+                )
+              );
+            }
+          });
+
+          svg.appendChild(plotGroup);
+
+          // X-axis ticks
+          const tickIndices = isCorrected ? [0, 4, 8, 12, 16, 20, 23] : [16, 17, 18, 19, 20];
+          tickIndices.forEach(function (idx) {
+            const x = xPos(idx);
+            if (x < padL - 2 || x > padL + plotW + 2) return;
+            svg.appendChild(
+              svgEl('line', {
+                x1: x,
+                x2: x,
+                y1: padT + plotH,
+                y2: padT + plotH + 5,
+                stroke: 'var(--axis-line)',
+                'stroke-width': 1
+              })
+            );
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: x,
+                  y: padT + plotH + 20,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-secondary)',
+                  'font-size': 11,
+                  class: 'mono-tick'
+                },
+                DATA_2[idx].m
+              )
+            );
+          });
+
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: padL, y: 356, fill: 'var(--text-muted)', 'font-size': 10.5 },
+              isCorrected
+                ? 'Source: Illustrative seasonal retail fuel series modeled on U.S. monthly averages (2024–2025)'
+                : 'Month (May – September 2025 only; 19 months omitted)'
+            )
+          );
+        }
+
+        /* ========================================================================
+           CHART 3: DUAL AXIS WITH MISMATCHED SCALES -> STACKED SMALL MULTIPLES
+           ======================================================================== */
+        const YEARS_3 = ['2018', '2019', '2020', '2021', '2022', '2023'];
+        const SERIES_3A = [52.5, 55.1, 61.9, 63.2, 67.6, 69.7]; // Organic food sales ($B)
+        const SERIES_3B = [38.1, 39.0, 41.6, 42.1, 43.7, 44.5]; // Colony loss rate (%)
+
+        function renderChart3(p) {
+          const svg = document.getElementById('svg-3');
+          clearSvg(svg);
+
+          const isCorrected = p >= 0.5;
+          const padL = 68;
+          const padR = lerp(68, 28, p);
+          const plotW = 640 - padL - padR;
+
+          // Panel A smoothly shrinks into top half; Panel B slides into bottom half
+          const topA = 78;
+          const botA = lerp(346, 200, p);
+          const minA = lerp(50, 0, p);
+          const maxA = lerp(72, 80, p);
+
+          const topB = lerp(78, 246, p);
+          const botB = lerp(346, 368, p);
+          const minB = lerp(37, 0, p);
+          const maxB = lerp(45.5, 60, p);
+
+          function xPos(idx) {
+            return padL + (idx / (YEARS_3.length - 1)) * plotW;
+          }
+          function yPosA(v) {
+            return botA - ((v - minA) / (maxA - minA)) * (botA - topA);
+          }
+          function yPosB(v) {
+            return botB - ((v - minB) / (maxB - minB)) * (botB - topB);
+          }
+
+          svg.setAttribute(
+            'aria-label',
+            isCorrected
+              ? 'Corrected stacked two-panel chart separating U.S. organic food sales ($52.5B to $69.7B on a $0 to $80B scale) from honeybee colony loss rate (38.1% to 44.5% on a 0% to 60% scale), removing the false dual-axis overlap.'
+              : 'Misleading dual-axis chart stacking organic food sales ($50B to $72B left axis) on top of honeybee colony loss rate (37% to 45.5% right axis) so the two lines falsely trace one another.'
+          );
+          svg.appendChild(svgEl('title', null, isCorrected ? 'Corrected separate small-multiple line charts' : 'Misleading dual-axis overlaid line chart'));
+
+          // Main Title & Legend
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: padL, y: 26, fill: 'var(--text-primary)', 'font-size': 15, 'font-weight': 700 },
+              isCorrected
+                ? 'Organic Food Sales and Bee Colony Losses on Separate Scales (2018–2023)'
+                : 'Are Organic Food Sales Driving Honeybee Losses?'
+            )
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 44,
+                fill: isCorrected ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 12,
+                'font-weight': isCorrected ? 400 : 600
+              },
+              isCorrected
+                ? 'Two independent zero-based panels · Steady sales growth vs. relatively flat loss rates'
+                : 'Manipulated dual axes ($50B–$72B left vs. 37%–45.5% right) force identical overlap'
+            )
+          );
+
+          // Inline Accessible Legend (line style + marker shape + color)
+          const legY = 63;
+          svg.appendChild(svgEl('line', { x1: padL, x2: padL + 22, y1: legY, y2: legY, stroke: 'var(--series-1)', 'stroke-width': 2.5 }));
+          svg.appendChild(svgEl('circle', { cx: padL + 11, cy: legY, r: 3.5, fill: 'var(--series-1)' }));
+          svg.appendChild(svgEl('text', { x: padL + 28, y: legY + 4, fill: 'var(--text-primary)', 'font-size': 11.5, 'font-weight': 600 }, 'Organic food sales ($B)'));
+
+          const leg2X = padL + 196;
+          svg.appendChild(svgEl('line', { x1: leg2X, x2: leg2X + 22, y1: legY, y2: legY, stroke: 'var(--series-2)', 'stroke-width': 2.5, 'stroke-dasharray': '5 3' }));
+          svg.appendChild(svgEl('rect', { x: leg2X + 8, y: legY - 3, width: 6, height: 6, fill: 'var(--series-2)', transform: 'rotate(45 ' + (leg2X + 11) + ' ' + legY + ')' }));
+          svg.appendChild(svgEl('text', { x: leg2X + 28, y: legY + 4, fill: 'var(--text-primary)', 'font-size': 11.5, 'font-weight': 600 }, 'Bee colony loss rate (%)'));
+
+          // Grid & Left Axis for Panel A
+          const ticksA = isCorrected ? [0, 40, 80] : [50, 55.5, 61, 66.5, 72];
+          ticksA.forEach(function (val, idx) {
+            const y = yPosA(val);
+            svg.appendChild(
+              svgEl('line', {
+                x1: padL,
+                x2: padL + plotW,
+                y1: y,
+                y2: y,
+                stroke: idx === 0 ? 'var(--axis-line)' : 'var(--grid-line)',
+                'stroke-width': idx === 0 ? 1.3 : 1
+              })
+            );
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL - 10,
+                  y: y + 4,
+                  'text-anchor': 'end',
+                  fill: 'var(--series-1)',
+                  'font-size': 11,
+                  'font-weight': 600,
+                  class: 'mono-tick'
+                },
+                '$' + (Math.abs(val - Math.round(val)) < 0.05 ? Math.round(val) : val.toFixed(1)) + 'B'
+              )
+            );
+          });
+
+          // Right Axis (fades out as panels separate)
+          if (p < 0.85) {
+            const rightAlpha = 1 - p / 0.85;
+            const ticksRight = [37, 39.1, 41.3, 43.4, 45.5];
+            ticksRight.forEach(function (val) {
+              const y = yPosB(val);
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: padL + plotW + 10,
+                    y: y + 4,
+                    'text-anchor': 'start',
+                    fill: 'var(--series-2)',
+                    'font-size': 11,
+                    'font-weight': 600,
+                    class: 'mono-tick',
+                    opacity: rightAlpha
+                  },
+                  val.toFixed(1) + '%'
+                )
+              );
+            });
+          }
+
+          // Panel B own Left Axis & Grid (fades in as panels separate)
+          if (p > 0.2) {
+            const panelBAlpha = Math.min(1, (p - 0.2) / 0.8);
+            const ticksB = [0, 30, 60];
+            ticksB.forEach(function (val, idx) {
+              const y = yPosB(val);
+              svg.appendChild(
+                svgEl('line', {
+                  x1: padL,
+                  x2: padL + plotW,
+                  y1: y,
+                  y2: y,
+                  stroke: idx === 0 ? 'var(--axis-line)' : 'var(--grid-line)',
+                  'stroke-width': idx === 0 ? 1.3 : 1,
+                  opacity: panelBAlpha
+                })
+              );
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: padL - 10,
+                    y: y + 4,
+                    'text-anchor': 'end',
+                    fill: 'var(--series-2)',
+                    'font-size': 11,
+                    'font-weight': 600,
+                    class: 'mono-tick',
+                    opacity: panelBAlpha
+                  },
+                  val + '%'
+                )
+              );
+            });
+
+            // Panel subheadings
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL + 4,
+                  y: topA + 12,
+                  fill: 'var(--series-1)',
+                  'font-size': 11,
+                  'font-weight': 700,
+                  opacity: panelBAlpha
+                },
+                'Panel A · Organic food sales ($ billions, 0–80)'
+              )
+            );
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL + 4,
+                  y: topB + 12,
+                  fill: 'var(--series-2)',
+                  'font-size': 11,
+                  'font-weight': 700,
+                  opacity: panelBAlpha
+                },
+                'Panel B · Honeybee colony loss rate (%, 0–60%)'
+              )
+            );
+          }
+
+          // Series A Line + Circles
+          let pathA = '';
+          SERIES_3A.forEach(function (v, idx) {
+            pathA += (idx === 0 ? 'M ' : ' L ') + xPos(idx).toFixed(2) + ' ' + yPosA(v).toFixed(2);
+          });
+          svg.appendChild(
+            svgEl('path', {
+              d: pathA,
+              fill: 'none',
+              stroke: 'var(--series-1)',
+              'stroke-width': 2.6,
+              'stroke-linejoin': 'round'
+            })
+          );
+          SERIES_3A.forEach(function (v, idx) {
+            const x = xPos(idx);
+            const y = yPosA(v);
+            svg.appendChild(
+              svgEl('circle', {
+                cx: x,
+                cy: y,
+                r: 4,
+                fill: 'var(--series-1)',
+                stroke: 'var(--bg-stage)',
+                'stroke-width': 1.3
+              })
+            );
+            if (isCorrected && (idx === 0 || idx === SERIES_3A.length - 1)) {
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: x + (idx === 0 ? 4 : -4),
+                    y: y - 9,
+                    'text-anchor': idx === 0 ? 'start' : 'end',
+                    fill: 'var(--series-1)',
+                    'font-size': 11,
+                    'font-weight': 600,
+                    class: 'mono-tick'
+                  },
+                  '$' + v.toFixed(1) + 'B'
+                )
+              );
+            }
+          });
+
+          // Series B Dashed Line + Diamonds
+          let pathB = '';
+          SERIES_3B.forEach(function (v, idx) {
+            pathB += (idx === 0 ? 'M ' : ' L ') + xPos(idx).toFixed(2) + ' ' + yPosB(v).toFixed(2);
+          });
+          svg.appendChild(
+            svgEl('path', {
+              d: pathB,
+              fill: 'none',
+              stroke: 'var(--series-2)',
+              'stroke-width': 2.6,
+              'stroke-dasharray': '7 4',
+              'stroke-linejoin': 'round'
+            })
+          );
+          SERIES_3B.forEach(function (v, idx) {
+            const x = xPos(idx);
+            const y = yPosB(v);
+            svg.appendChild(
+              svgEl('rect', {
+                x: x - 3.6,
+                y: y - 3.6,
+                width: 7.2,
+                height: 7.2,
+                fill: 'var(--series-2)',
+                stroke: 'var(--bg-stage)',
+                'stroke-width': 1.2,
+                transform: 'rotate(45 ' + x + ' ' + y + ')'
+              })
+            );
+            if (isCorrected && (idx === 0 || idx === SERIES_3B.length - 1)) {
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: x + (idx === 0 ? 4 : -4),
+                    y: y - 9,
+                    'text-anchor': idx === 0 ? 'start' : 'end',
+                    fill: 'var(--series-2)',
+                    'font-size': 11,
+                    'font-weight': 600,
+                    class: 'mono-tick'
+                  },
+                  v.toFixed(1) + '%'
+                )
+              );
+            }
+          });
+
+          // Shared X-Axis Years at Bottom
+          YEARS_3.forEach(function (yr, idx) {
+            const x = xPos(idx);
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: x,
+                  y: botB + 20,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-secondary)',
+                  'font-size': 11.5,
+                  class: 'mono-tick'
+                },
+                yr
+              )
+            );
+          });
+
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: padL, y: 408, fill: 'var(--text-muted)', 'font-size': 10.5 },
+              isCorrected
+                ? 'Source: Illustrative dataset (2018–2023) · Shared drift over time does not imply causation'
+                : 'Two unrelated units compressed onto one frame'
+            )
+          );
+        }
+
+        /* ========================================================================
+           CHART 4: 3D DISTORTED PIE (>100%) -> FLAT HORIZONTAL BAR CHART
+           ======================================================================== */
+        const DATA_4 = [
+          { label: 'Personal car', value: 64, color: 'var(--series-1)', rim: '#1e3a8a' },
+          { label: 'Public transit', value: 34, color: 'var(--series-2)', rim: '#9a3412' },
+          { label: 'Walking', value: 24, color: 'var(--series-3)', rim: '#115e59' },
+          { label: 'Cycling', value: 13, color: 'var(--series-4)', rim: '#5b21b6' },
+          { label: 'Rideshare / taxi', value: 7, color: 'var(--series-5)', rim: '#334155' }
+        ];
+
+        function renderChart4(p) {
+          const svg = document.getElementById('svg-4');
+          clearSvg(svg);
+
+          const isCorrected = p >= 0.5;
+          svg.setAttribute(
+            'aria-label',
+            isCorrected
+              ? 'Corrected sorted horizontal bar chart of commuter travel modes starting at 0%: Personal car 64%, Public transit 34%, Walking 24%, Cycling 13%, Rideshare or taxi 7%. Multiple selections allowed, total exceeds 100%.'
+              : 'Misleading tilted 3D pie chart of commuter travel modes whose slices sum to 142% instead of 100%, with 3D perspective distorting front slices: Personal car 64%, Public transit 34%, Walking 24%, Cycling 13%, Rideshare 7%.'
+          );
+          svg.appendChild(svgEl('title', null, isCorrected ? 'Corrected horizontal bar chart of commuter modes' : 'Misleading 3D tilted pie chart summing to 142%'));
+
+          // Title & Subtitle
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: 32, y: 26, fill: 'var(--text-primary)', 'font-size': 15, 'font-weight': 700 },
+              isCorrected
+                ? 'Commuter Travel Modes Used in Past Month (Multi-Select Survey, 2025)'
+                : 'How Commuters Travel to Work'
+            )
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: 32,
+                y: 44,
+                fill: isCorrected ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 12,
+                'font-weight': isCorrected ? 400 : 600
+              },
+              isCorrected
+                ? 'Flat bars from 0% · Multiple answers allowed (shares sum to 142%, not 100%)'
+                : 'Tilted 3D perspective enlarges front slices · Percentages add up to 142%'
+            )
+          );
+
+          // --- LAYER 1: 3D Tilted Pie (fades & scales out as p -> 1) ---
+          const pieAlpha = Math.max(0, 1 - p * 1.45);
+          if (pieAlpha > 0.01) {
+            const pieGroup = svgEl('g', {
+              opacity: pieAlpha.toFixed(3),
+              transform: 'translate(0 ' + (-p * 18).toFixed(1) + ')'
+            });
+
+            const cx = 342;
+            const cy = 190;
+            const rx = 146;
+            const ry = 66; // Heavy 3D foreshortening
+            const depth = 30;
+            const total = DATA_4.reduce(function (acc, d) {
+              return acc + d.value;
+            }, 0);
+
+            // Start angle rotated so Personal Car sits mostly in the back (-150deg..+12deg)
+            // while Public Transit & Walking sit boldly in the front 3D rim!
+            let angle = -Math.PI * 0.92;
+            const slices = DATA_4.map(function (d) {
+              const span = (d.value / total) * Math.PI * 2;
+              const s = { data: d, start: angle, end: angle + span };
+              angle += span;
+              return s;
+            });
+
+            // Helper to draw front-facing 3D rim (only arc segments within [0, PI])
+            function drawExtrudedRim(slice) {
+              // Normalize angles to test overlap with [0, PI]
+              const segs = [
+                [slice.start, slice.end],
+                [slice.start + Math.PI * 2, slice.end + Math.PI * 2],
+                [slice.start - Math.PI * 2, slice.end - Math.PI * 2]
+              ];
+              segs.forEach(function (pair) {
+                const a1 = Math.max(0, pair[0]);
+                const a2 = Math.min(Math.PI, pair[1]);
+                if (a2 - a1 <= 0.01) return;
+                const x1 = cx + rx * Math.cos(a1);
+                const y1 = cy + ry * Math.sin(a1);
+                const x2 = cx + rx * Math.cos(a2);
+                const y2 = cy + ry * Math.sin(a2);
+                const largeArc = a2 - a1 > Math.PI ? 1 : 0;
+                const dPath =
+                  'M ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+                  ' A ' + rx + ' ' + ry + ' 0 ' + largeArc + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) +
+                  ' L ' + x2.toFixed(2) + ' ' + (y2 + depth).toFixed(2) +
+                  ' A ' + rx + ' ' + ry + ' 0 ' + largeArc + ' 0 ' + x1.toFixed(2) + ' ' + (y1 + depth).toFixed(2) +
+                  ' Z';
+                pieGroup.appendChild(
+                  svgEl('path', {
+                    d: dPath,
+                    fill: slice.data.rim,
+                    stroke: 'var(--bg-stage)',
+                    'stroke-width': 0.8
+                  })
+                );
+              });
+            }
+
+            // Draw rims first
+            slices.forEach(drawExtrudedRim);
+
+            // Draw top tilted elliptical wedges
+            slices.forEach(function (slice) {
+              const x1 = cx + rx * Math.cos(slice.start);
+              const y1 = cy + ry * Math.sin(slice.start);
+              const x2 = cx + rx * Math.cos(slice.end);
+              const y2 = cy + ry * Math.sin(slice.end);
+              const largeArc = slice.end - slice.start > Math.PI ? 1 : 0;
+              const topPath =
+                'M ' + cx + ' ' + cy +
+                ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+                ' A ' + rx + ' ' + ry + ' 0 ' + largeArc + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) +
+                ' Z';
+              pieGroup.appendChild(
+                svgEl('path', {
+                  d: topPath,
+                  fill: slice.data.color,
+                  stroke: 'var(--bg-stage)',
+                  'stroke-width': 1.5
+                })
+              );
+
+              // Callout labels around perimeter
+              const mid = (slice.start + slice.end) / 2;
+              const lx = cx + (rx + 28) * Math.cos(mid);
+              const ly = cy + (ry + 30) * Math.sin(mid) + (Math.sin(mid) > 0.15 ? 24 : 0);
+              const anchor = Math.cos(mid) >= 0 ? 'start' : 'end';
+              const px = cx + (rx * 0.82) * Math.cos(mid);
+              const py = cy + (ry * 0.82) * Math.sin(mid);
+
+              pieGroup.appendChild(
+                svgEl('line', {
+                  x1: px,
+                  y1: py,
+                  x2: lx + (anchor === 'start' ? -4 : 4),
+                  y2: ly - 3,
+                  stroke: 'var(--axis-line)',
+                  'stroke-width': 1
+                })
+              );
+              pieGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: lx,
+                    y: ly,
+                    'text-anchor': anchor,
+                    fill: 'var(--text-primary)',
+                    'font-size': 12,
+                    'font-weight': 600
+                  },
+                  slice.data.label + ' ' + slice.data.value + '%'
+                )
+              );
+            });
+
+            // Small sum callout at bottom
+            pieGroup.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: 32,
+                  y: 354,
+                  fill: 'var(--accent-bad)',
+                  'font-size': 11,
+                  'font-weight': 600,
+                  class: 'mono-tick'
+                },
+                '64% + 34% + 24% + 13% + 7% = 142% forced into a 360° pie'
+              )
+            );
+
+            svg.appendChild(pieGroup);
+          }
+
+          // --- LAYER 2: Flat Sorted Horizontal Bar Chart (fades & grows in as p -> 1) ---
+          const barPhase = Math.max(0, Math.min(1, (p - 0.22) / 0.78));
+          if (barPhase > 0.01) {
+            const barGroup = svgEl('g', { opacity: barPhase.toFixed(3) });
+
+            const leftX = 152;
+            const rightX = 588;
+            const barPlotW = rightX - leftX;
+            const topY = 76;
+            const rowH = 44;
+            const barH = 26;
+            const maxVal = 80;
+
+            // Vertical gridlines (0%, 20%, 40%, 60%, 80%)
+            [0, 20, 40, 60, 80].forEach(function (tick) {
+              const x = leftX + (tick / maxVal) * barPlotW;
+              barGroup.appendChild(
+                svgEl('line', {
+                  x1: x,
+                  x2: x,
+                  y1: topY - 8,
+                  y2: topY + rowH * DATA_4.length - 6,
+                  stroke: tick === 0 ? 'var(--axis-line)' : 'var(--grid-line)',
+                  'stroke-width': tick === 0 ? 1.5 : 1
+                })
+              );
+              barGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: x,
+                    y: topY + rowH * DATA_4.length + 14,
+                    'text-anchor': 'middle',
+                    fill: 'var(--text-muted)',
+                    'font-size': 11.5,
+                    class: 'mono-tick'
+                  },
+                  tick + '%'
+                )
+              );
+            });
+
+            // Horizontal bars
+            DATA_4.forEach(function (d, idx) {
+              const y = topY + idx * rowH;
+              const targetW = (d.value / maxVal) * barPlotW * easeOutCubic(barPhase);
+
+              barGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: leftX - 12,
+                    y: y + barH / 2 + 4,
+                    'text-anchor': 'end',
+                    fill: 'var(--text-primary)',
+                    'font-size': 12.5,
+                    'font-weight': 600
+                  },
+                  d.label
+                )
+              );
+
+              barGroup.appendChild(
+                svgEl('rect', {
+                  x: leftX,
+                  y: y,
+                  width: Math.max(2, targetW),
+                  height: barH,
+                  rx: 3,
+                  fill: 'var(--accent-good)',
+                  opacity: idx === 0 ? 0.96 : 0.84
+                })
+              );
+
+              barGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: leftX + targetW + 8,
+                    y: y + barH / 2 + 4,
+                    'text-anchor': 'start',
+                    fill: 'var(--text-primary)',
+                    'font-size': 12.5,
+                    'font-weight': 700,
+                    class: 'mono-tick'
+                  },
+                  d.value + '%'
+                )
+              );
+            });
+
+            barGroup.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: leftX + barPlotW / 2,
+                  y: 330,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-secondary)',
+                  'font-size': 11.5,
+                  'font-weight': 600
+                },
+                'Share of surveyed commuters (%)'
+              )
+            );
+
+            barGroup.appendChild(
+              svgEl(
+                'text',
+                { x: 32, y: 356, fill: 'var(--text-muted)', 'font-size': 10.5 },
+                'Source: Illustrative city commuter survey (n = 1,200, 2025) · Multiple answers allowed'
+              )
+            );
+
+            svg.appendChild(barGroup);
+          }
+        }
+
+        /* ========================================================================
+           CHART 5: BUBBLE SIZING BY HEIGHT/DIAMETER VS. AREA
+           ======================================================================== */
+        const DATA_5 = [
+          { name: 'Harbor', tons: 1200, mult: 1, cx: 118, rBad: 25, rGood: 35 },
+          { name: 'Midtown', tons: 2400, mult: 2, cx: 290, rBad: 50, rGood: 35 * Math.sqrt(2) },
+          { name: 'Northside', tons: 3600, mult: 3, cx: 494, rBad: 75, rGood: 35 * Math.sqrt(3) }
+        ];
+
+        function renderChart5(p) {
+          const svg = document.getElementById('svg-5');
+          clearSvg(svg);
+
+          const isCorrected = p >= 0.5;
+          const cy = 200;
+
+          svg.setAttribute(
+            'aria-label',
+            isCorrected
+              ? 'Corrected area-scaled bubble chart of annual municipal recycling output: Harbor 1,200 metric tons (1x area), Midtown 2,400 metric tons (2x area), Northside 3,600 metric tons (3x area).'
+              : 'Misleading diameter-scaled bubble chart of annual municipal recycling output: Harbor 1,200 tons, Midtown 2,400 tons (drawn 4x larger in area), Northside 3,600 tons (drawn 9x larger in area).'
+          );
+          svg.appendChild(svgEl('title', null, isCorrected ? 'Corrected area-proportional bubble chart' : 'Misleading height-scaled bubble chart'));
+
+          // Title & Subtitle
+          svg.appendChild(
+            svgEl(
+              'text',
+              { x: 32, y: 26, fill: 'var(--text-primary)', 'font-size': 15, 'font-weight': 700 },
+              isCorrected
+                ? 'Annual Municipal Recycling Collected by District (Metric Tons, 2024)'
+                : 'Northside Dominates City Recycling Output!'
+            )
+          );
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: 32,
+                y: 44,
+                fill: isCorrected ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 12,
+                'font-weight': isCorrected ? 400 : 600
+              },
+              isCorrected
+                ? 'Circle areas are proportional to tonnage · 3× tonnage = exactly 3× visual area'
+                : 'Circle widths were tripled for 3× tonnage · Making Northside 9× larger in area'
+            )
+          );
+
+          // Shared horizontal midline guide
+          svg.appendChild(
+            svgEl('line', {
+              x1: 42,
+              x2: 598,
+              y1: cy,
+              y2: cy,
+              stroke: 'var(--grid-line)',
+              'stroke-width': 1,
+              'stroke-dasharray': '4 4'
+            })
+          );
+
+          // Render bubbles with interpolated radii
+          const r0 = lerp(DATA_5[0].rBad, DATA_5[0].rGood, p);
+          const baseArea = Math.PI * r0 * r0;
+          const bubbleColor = isCorrected ? 'var(--accent-good)' : 'var(--accent-bad-bar)';
+
+          DATA_5.forEach(function (d, idx) {
+            const r = lerp(d.rBad, d.rGood, p);
+            const visualAreaRatio = (Math.PI * r * r) / baseArea;
+            const heightRatio = r / r0;
+
+            // Ghost circle showing honest area reference on Northside when misleading
+            if (idx === 2 && p < 0.95) {
+              svg.appendChild(
+                svgEl('circle', {
+                  cx: d.cx,
+                  cy: cy,
+                  r: r0 * Math.sqrt(3),
+                  fill: 'none',
+                  stroke: 'var(--accent-good)',
+                  'stroke-width': 1.5,
+                  'stroke-dasharray': '5 4',
+                  opacity: (1 - p) * 0.85
+                })
+              );
+            }
+
+            // Main Bubble
+            svg.appendChild(
+              svgEl('circle', {
+                cx: d.cx,
+                cy: cy,
+                r: r,
+                fill: bubbleColor,
+                opacity: 0.22,
+                stroke: bubbleColor,
+                'stroke-width': 2.2
+              })
+            );
+
+            // Height measurement line on left side of Harbor & Northside
+            if (idx === 0 || idx === 2) {
+              const gx = d.cx - r - 10;
+              svg.appendChild(
+                svgEl('line', {
+                  x1: gx,
+                  x2: gx,
+                  y1: cy - r,
+                  y2: cy + r,
+                  stroke: 'var(--axis-line)',
+                  'stroke-width': 1
+                })
+              );
+              svg.appendChild(svgEl('line', { x1: gx - 4, x2: gx + 4, y1: cy - r, y2: cy - r, stroke: 'var(--axis-line)', 'stroke-width': 1 }));
+              svg.appendChild(svgEl('line', { x1: gx - 4, x2: gx + 4, y1: cy + r, y2: cy + r, stroke: 'var(--axis-line)', 'stroke-width': 1 }));
+            }
+
+            // Tonnage inside bubble
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: d.cx,
+                  y: cy + 4,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-primary)',
+                  'font-size': 13,
+                  'font-weight': 700,
+                  class: 'mono-tick'
+                },
+                d.tons.toLocaleString() + ' t'
+              )
+            );
+
+            // District name below
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: d.cx,
+                  y: 304,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-primary)',
+                  'font-size': 13,
+                  'font-weight': 600
+                },
+                d.name
+              )
+            );
+
+            // Area vs True Ratio comparison line below district name
+            const areaText =
+              'Data: ' +
+              d.mult +
+              '.0× · Visual area: ' +
+              visualAreaRatio.toFixed(1) +
+              '×';
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: d.cx,
+                  y: 322,
+                  'text-anchor': 'middle',
+                  fill:
+                    idx > 0 && Math.abs(visualAreaRatio - d.mult) > 0.4
+                      ? 'var(--accent-bad)'
+                      : 'var(--accent-good)',
+                  'font-size': 11,
+                  'font-weight': 600,
+                  class: 'mono-tick'
+                },
+                areaText
+              )
+            );
+
+            // Subtle diameter callout above bubble
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: d.cx,
+                  y: cy - r - 10,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-muted)',
+                  'font-size': 10.5,
+                  class: 'mono-tick'
+                },
+                'Height: ' + heightRatio.toFixed(2) + '×'
+              )
+            );
+          });
+
+          // Annotation explaining dashed inner ring when misleading
+          if (p < 0.5) {
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: 32,
+                  y: 356,
+                  fill: 'var(--text-muted)',
+                  'font-size': 10.5,
+                  opacity: 1 - p * 2
+                },
+                'Dashed teal ring inside Northside shows true 3× area compared to Harbor'
+              )
+            );
+          } else {
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: 32,
+                  y: 356,
+                  fill: 'var(--text-muted)',
+                  'font-size': 10.5,
+                  opacity: (p - 0.5) * 2
+                },
+                'Source: Illustrative municipal waste records (2024) · Units: metric tons (t) · Scaled by area'
+              )
+            );
+          }
+        }
+
+        /* ========================================================================
+           CHART 6: MISSING LABELS, UNITS & SOURCE
+           ======================================================================== */
+        const DATA_6 = [
+          { year: '2021', value: 8.6 },
+          { year: '2022', value: 13.2 },
+          { year: '2023', value: 17.8 },
+          { year: '2024', value: 21.5 }
+        ];
+
+        function renderChart6(p) {
+          const svg = document.getElementById('svg-6');
+          clearSvg(svg);
+
+          const isCorrected = p >= 0.5;
+          const padL = 72;
+          const padR = 32;
+          const padT = 68;
+          const padB = 68;
+          const plotW = 640 - padL - padR;
+          const plotH = 370 - padT - padB;
+          const yMax = 25;
+
+          svg.setAttribute(
+            'aria-label',
+            isCorrected
+              ? 'Corrected bar chart titled Plug-In Electric Share of New Passenger Car Sales from 2021 to 2024 with 0% to 25% vertical axis, labeled years, percentage units (8.6%, 13.2%, 17.8%, 21.5%), and source note.'
+              : 'Misleading unlabeled bar chart titled Huge Growth Continues showing four bars labeled only 8.6, 13.2, 17.8, and 21.5 with no units, no time labels, no axis scale, and no source.'
+          );
+          svg.appendChild(svgEl('title', null, isCorrected ? 'Corrected fully labeled EV sales share chart' : 'Misleading unlabeled bar chart missing units and source'));
+
+          function yPos(val) {
+            return padT + plotH - (val / yMax) * plotH;
+          }
+
+          // Headline crossfade
+          if (p < 0.99) {
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL,
+                  y: 34,
+                  fill: 'var(--text-primary)',
+                  'font-size': 16,
+                  'font-weight': 700,
+                  opacity: Math.max(0, 1 - p * 1.6)
+                },
+                'Huge Growth Continues!'
+              )
+            );
+          }
+          if (p > 0.01) {
+            const alpha = Math.min(1, p * 1.4);
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL,
+                  y: 26,
+                  fill: 'var(--text-primary)',
+                  'font-size': 15,
+                  'font-weight': 700,
+                  opacity: alpha
+                },
+                'Plug-In Electric Share of New Passenger Car Sales (2021–2024)'
+              )
+            );
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: padL,
+                  y: 44,
+                  fill: 'var(--text-muted)',
+                  'font-size': 12,
+                  opacity: alpha
+                },
+                'Percentage of annual new passenger car registrations · Battery-electric & plug-in hybrids'
+              )
+            );
+          }
+
+          // Honest Y-axis & Gridlines fade in smoothly
+          if (p > 0.02) {
+            const gridGroup = svgEl('g', { opacity: p.toFixed(3) });
+            [0, 5, 10, 15, 20, 25].forEach(function (tick) {
+              const y = yPos(tick);
+              gridGroup.appendChild(
+                svgEl('line', {
+                  x1: padL,
+                  x2: padL + plotW,
+                  y1: y,
+                  y2: y,
+                  stroke: tick === 0 ? 'var(--axis-line)' : 'var(--grid-line)',
+                  'stroke-width': tick === 0 ? 1.4 : 1
+                })
+              );
+              gridGroup.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: padL - 10,
+                    y: y + 4,
+                    'text-anchor': 'end',
+                    fill: 'var(--text-muted)',
+                    'font-size': 11.5,
+                    class: 'mono-tick'
+                  },
+                  tick + '%'
+                )
+              );
+            });
+            gridGroup.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: 20,
+                  y: padT + plotH / 2,
+                  transform: 'rotate(-90 20 ' + (padT + plotH / 2) + ')',
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-secondary)',
+                  'font-size': 11.5,
+                  'font-weight': 600
+                },
+                'Share of new car sales (%)'
+              )
+            );
+            svg.appendChild(gridGroup);
+          }
+
+          // Baseline line (always present)
+          svg.appendChild(
+            svgEl('line', {
+              x1: padL,
+              x2: padL + plotW,
+              y1: padT + plotH,
+              y2: padT + plotH,
+              stroke: 'var(--axis-line)',
+              'stroke-width': 1.4
+            })
+          );
+
+          // Exact same 4 bars in both views!
+          const slotW = plotW / DATA_6.length;
+          const barW = Math.min(72, slotW * 0.54);
+
+          DATA_6.forEach(function (d, idx) {
+            const cx = padL + slotW * idx + slotW / 2;
+            const topY = yPos(d.value);
+            const h = padT + plotH - topY;
+
+            svg.appendChild(
+              svgEl('rect', {
+                x: cx - barW / 2,
+                y: topY,
+                width: barW,
+                height: h,
+                rx: 3,
+                fill: isCorrected ? 'var(--accent-good)' : 'var(--series-5)',
+                opacity: 0.9
+              })
+            );
+
+            // Bare number vs. number with % unit
+            svg.appendChild(
+              svgEl(
+                'text',
+                {
+                  x: cx,
+                  y: topY - 9,
+                  'text-anchor': 'middle',
+                  fill: 'var(--text-primary)',
+                  'font-size': 13,
+                  'font-weight': 700,
+                  class: 'mono-tick'
+                },
+                isCorrected ? d.value.toFixed(1) + '%' : d.value.toFixed(1)
+              )
+            );
+
+            // Missing x-axis question marks fade out -> real calendar years fade in
+            if (p < 0.7) {
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: cx,
+                    y: padT + plotH + 22,
+                    'text-anchor': 'middle',
+                    fill: 'var(--accent-bad)',
+                    'font-size': 12,
+                    'font-weight': 600,
+                    class: 'mono-tick',
+                    opacity: Math.max(0, 1 - p * 1.5)
+                  },
+                  '?'
+                )
+              );
+            }
+            if (p > 0.2) {
+              svg.appendChild(
+                svgEl(
+                  'text',
+                  {
+                    x: cx,
+                    y: padT + plotH + 22,
+                    'text-anchor': 'middle',
+                    fill: 'var(--text-secondary)',
+                    'font-size': 12,
+                    'font-weight': 600,
+                    class: 'mono-tick',
+                    opacity: Math.min(1, (p - 0.2) / 0.8)
+                  },
+                  d.year
+                )
+              );
+            }
+          });
+
+          // Bottom provenance cue
+          svg.appendChild(
+            svgEl(
+              'text',
+              {
+                x: padL,
+                y: 356,
+                fill: isCorrected ? 'var(--text-muted)' : 'var(--accent-bad)',
+                'font-size': 10.5,
+                'font-weight': isCorrected ? 400 : 600
+              },
+              isCorrected
+                ? 'Source: Illustrative dataset modeled on global auto registrations (2021–2024) · Updated 2025'
+                : 'No units · No time labels · No scale · No source or date'
+            )
+          );
+        }
+
+        /* ========================================================================
+           Animation Engine (Smooth Cubic Easing + Reduced Motion Support)
+           ======================================================================== */
+        const RENDERERS = {
+          2: renderChart2,
+          3: renderChart3,
+          4: renderChart4,
+          5: renderChart5,
+          6: renderChart6
+        };
+
+        const ANNOUNCEMENTS = {
+          1: {
+            misleading: 'Chart 1 switched to Misleading view: graduation rate vertical axis is truncated at 94%.',
+            corrected: 'Chart 1 switched to Corrected view: graduation rate vertical axis now starts honestly at 0%.'
+          },
+          2: {
+            misleading: 'Chart 2 switched to Misleading view: gasoline prices cropped to five months from May to September 2025.',
+            corrected: 'Chart 2 switched to Corrected view: full 24-month gasoline price timeline shown on a zero baseline.'
+          },
+          3: {
+            misleading: 'Chart 3 switched to Misleading view: organic food sales and bee colony loss overlapped on mismatched dual axes.',
+            corrected: 'Chart 3 switched to Corrected view: organic food sales and bee colony loss separated into two zero-based charts.'
+          },
+          4: {
+            misleading: 'Chart 4 switched to Misleading view: tilted 3D pie chart forcing multi-select answers totaling 142%.',
+            corrected: 'Chart 4 switched to Corrected view: flat sorted horizontal bar chart starting at 0%.'
+          },
+          5: {
+            misleading: 'Chart 5 switched to Misleading view: recycling bubbles scaled by width instead of area.',
+            corrected: 'Chart 5 switched to Corrected view: recycling bubbles scaled honestly by surface area.'
+          },
+          6: {
+            misleading: 'Chart 6 switched to Misleading view: bare bars shown without units, dates, scale, or source.',
+            corrected: 'Chart 6 switched to Corrected view: title, percentage units, years, scale, and dated source added.'
+          }
+        };
+
+        function animateChart1To(targetBaseline, silent) {
+          const st = chartState[1];
+          if (st.raf) cancelAnimationFrame(st.raf);
+
+          const isCorrected = targetBaseline === 0;
+          st.mode = isCorrected ? 'corrected' : 'misleading';
+          updateToggleButtons(1, st.mode);
+          updateStateBadge(
+            1,
+            isCorrected,
+            isCorrected
+              ? 'After · Corrected view (0% baseline)'
+              : 'Before · Misleading view (' + Math.round(targetBaseline) + '% baseline)'
+          );
+          updateGallerySummary();
+
+          const slider = document.getElementById('baseline-slider');
+          const startBaseline = st.baseline;
+
+          if (prefersReducedMotion.matches || Math.abs(targetBaseline - startBaseline) < 0.5) {
+            st.baseline = targetBaseline;
+            if (slider) slider.value = String(Math.round(targetBaseline));
+            renderChart1(targetBaseline);
+            if (!silent) announce(ANNOUNCEMENTS[1][st.mode]);
+            return;
+          }
+
+          const duration = 560;
+          const startTime = performance.now();
+
+          function frame(now) {
+            const raw = Math.min(1, (now - startTime) / duration);
+            const eased = easeOutCubic(raw);
+            st.baseline = lerp(startBaseline, targetBaseline, eased);
+            if (slider) slider.value = String(Math.round(st.baseline));
+            renderChart1(st.baseline);
+            if (raw < 1) {
+              st.raf = requestAnimationFrame(frame);
+            } else {
+              st.baseline = targetBaseline;
+              st.raf = null;
+            }
+          }
+
+          st.raf = requestAnimationFrame(frame);
+          if (!silent) announce(ANNOUNCEMENTS[1][st.mode]);
+        }
+
+        function setChartMode(id, targetMode, silent) {
+          if (id === 1) {
+            animateChart1To(targetMode === 'corrected' ? 0 : 94, silent);
+            return;
+          }
+
+          const st = chartState[id];
+          if (st.raf) cancelAnimationFrame(st.raf);
+
+          st.mode = targetMode;
+          const targetP = targetMode === 'corrected' ? 1 : 0;
+          const startP = st.progress;
+
+          updateToggleButtons(id, targetMode);
+          updateStateBadge(id, targetMode === 'corrected');
+          updateGallerySummary();
+
+          if (prefersReducedMotion.matches || Math.abs(targetP - startP) < 0.001) {
+            st.progress = targetP;
+            RENDERERS[id](targetP);
+            if (!silent) announce(ANNOUNCEMENTS[id][targetMode]);
+            return;
+          }
+
+          const duration = 560;
+          const startTime = performance.now();
+
+          function frame(now) {
+            const raw = Math.min(1, (now - startTime) / duration);
+            const eased = easeOutCubic(raw);
+            st.progress = lerp(startP, targetP, eased);
+            RENDERERS[id](st.progress);
+            if (raw < 1) {
+              st.raf = requestAnimationFrame(frame);
+            } else {
+              st.progress = targetP;
+              st.raf = null;
+            }
+          }
+
+          st.raf = requestAnimationFrame(frame);
+          if (!silent) announce(ANNOUNCEMENTS[id][targetMode]);
+        }
+
+        /* ========================================================================
+           Event Wiring: Toggles, Keyboard Arrows, Slider, Bulk Controls & Theme
+           ======================================================================== */
+        document.querySelectorAll('.mode-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = Number(btn.getAttribute('data-chart'));
+            const mode = btn.getAttribute('data-mode');
+            setChartMode(id, mode, false);
+          });
+
+          // Arrow-key convenience inside each toggle group in addition to Tab/Enter/Space
+          btn.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            const group = btn.closest('.mode-toggle');
+            if (!group) return;
+            const sibling = Array.from(group.querySelectorAll('.mode-btn')).find(function (b) {
+              return b !== btn;
+            });
+            if (sibling) {
+              e.preventDefault();
+              sibling.focus();
+              sibling.click();
+            }
+          });
+        });
+
+        // Chart 1 Baseline Slider
+        const baselineSlider = document.getElementById('baseline-slider');
+        let sliderAnnounceTimer = null;
+        if (baselineSlider) {
+          baselineSlider.addEventListener('input', function () {
+            const val = Number(baselineSlider.value);
+            const st = chartState[1];
+            if (st.raf) {
+              cancelAnimationFrame(st.raf);
+              st.raf = null;
+            }
+            st.baseline = val;
+            const isHonest = val === 0;
+            st.mode = isHonest ? 'corrected' : 'misleading';
+            updateToggleButtons(1, st.mode);
+            updateStateBadge(
+              1,
+              isHonest,
+              isHonest
+                ? 'After · Corrected view (0% baseline)'
+                : 'Before · Truncated baseline (' + val + '%)'
+            );
+            updateGallerySummary();
+            renderChart1(val);
+
+            clearTimeout(sliderAnnounceTimer);
+            sliderAnnounceTimer = setTimeout(function () {
+              announce(
+                'Chart 1 vertical axis baseline set to ' +
+                  val +
+                  '%.' +
+                  (val === 0 ? ' Axis is now honest.' : '')
+              );
+            }, 350);
+          });
+        }
+
+        // Global Switch-All Buttons
+        document.getElementById('all-misleading-btn').addEventListener('click', function () {
+          for (let i = 1; i <= 6; i++) setChartMode(i, 'misleading', true);
+          announce('All 6 charts switched to Misleading view.');
+        });
+
+        document.getElementById('all-corrected-btn').addEventListener('click', function () {
+          for (let i = 1; i <= 6; i++) setChartMode(i, 'corrected', true);
+          announce('All 6 charts switched to Corrected view.');
+        });
+
+        // Light / Dark Mode Handling
+        const themeBtn = document.getElementById('theme-toggle');
+        const themeLabel = document.getElementById('theme-label');
+        const themeIcon = document.getElementById('theme-icon');
+
+        function applyTheme(theme, persist, announceChange) {
+          document.documentElement.setAttribute('data-theme', theme);
+          const isDark = theme === 'dark';
+          themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+          themeLabel.textContent = isDark ? 'Light mode' : 'Dark mode';
+          themeIcon.innerHTML = isDark
+            ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+            : '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>';
+          if (persist) {
+            try {
+              localStorage.setItem('chart-gallery-theme', theme);
+            } catch (_err) {
+              // Storage may be unavailable in restricted sandboxes
+            }
+          }
+          if (announceChange) {
+            announce('Color theme changed to ' + (isDark ? 'dark' : 'light') + ' mode.');
+          }
+        }
+
+        let initialTheme = 'light';
+        try {
+          const saved = localStorage.getItem('chart-gallery-theme');
+          if (saved === 'dark' || saved === 'light') {
+            initialTheme = saved;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            initialTheme = 'dark';
+          }
+        } catch (_err) {
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            initialTheme = 'dark';
+          }
+        }
+        applyTheme(initialTheme, false, false);
+
+        themeBtn.addEventListener('click', function () {
+          const current = document.documentElement.getAttribute('data-theme');
+          applyTheme(current === 'dark' ? 'light' : 'dark', true, true);
+        });
+
+        /* ========================================================================
+           Initial Render of All 6 Charts
+           ======================================================================== */
+        updateStateBadge(1, false, 'Before · Misleading view (94% baseline)');
+        for (let i = 2; i <= 6; i++) {
+          updateStateBadge(i, false);
+        }
+        renderChart1(94);
+        renderChart2(0);
+        renderChart3(0);
+        renderChart4(0);
+        renderChart5(0);
+        renderChart6(0);
+        updateGallerySummary();
+      })();
+    </script>
+  </body>
+</html>
